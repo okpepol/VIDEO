@@ -1,0 +1,44 @@
+# Optional local Gradio app. The Colab notebook is the recommended free-first route.
+import torch
+import gradio as gr
+from diffusers import CogVideoXPipeline
+from diffusers.utils import export_to_video
+
+MODEL_ID = "THUDM/CogVideoX-2b"
+pipe = None
+
+def load_model():
+    global pipe
+    if pipe is None:
+        pipe = CogVideoXPipeline.from_pretrained(
+            MODEL_ID, torch_dtype=torch.float16
+        )
+        pipe.enable_model_cpu_offload()
+        pipe.vae.enable_slicing()
+        pipe.vae.enable_tiling()
+    return pipe
+
+def generate(prompt, steps, guidance):
+    if not prompt.strip():
+        raise gr.Error("Please enter a prompt.")
+    model = load_model()
+    video = model(
+        prompt=prompt,
+        num_frames=49,
+        num_inference_steps=int(steps),
+        guidance_scale=float(guidance),
+    ).frames[0]
+    output = "generated_video.mp4"
+    export_to_video(video, output, fps=8)
+    return output
+
+with gr.Blocks(title="Video Gen Space") as demo:
+    gr.Markdown("# 🎬 Video Gen Space\nText-to-video generation using CogVideoX-2B")
+    prompt = gr.Textbox(label="Prompt / وصف الفيديو", lines=4, placeholder="Describe your scene...")
+    steps = gr.Slider(10, 50, value=25, step=1, label="Inference steps")
+    guidance = gr.Slider(1, 10, value=6, step=0.5, label="Guidance scale")
+    btn = gr.Button("Generate video", variant="primary")
+    video = gr.Video(label="Generated video")
+    btn.click(generate, inputs=[prompt, steps, guidance], outputs=video)
+
+demo.launch()
