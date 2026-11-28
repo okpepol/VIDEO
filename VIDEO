@@ -1,0 +1,111 @@
+{
+  "cells": [
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "# 🎬 Video Gen Space — Text to Video\\n",
+        "\\n",
+        "Free-first Colab notebook using CogVideoX-2B. GPU availability and free quotas are not guaranteed."
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "!pip -q install -U diffusers transformers accelerate imageio imageio-ffmpeg sentencepiece\\n"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "import torch\\n",
+        "from diffusers import CogVideoXPipeline\\n",
+        "from diffusers.utils import export_to_video\\n",
+        "from IPython.display import Video, display\\n",
+        "\\n",
+        "print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'No GPU detected')\\n"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "MODEL_ID = 'THUDM/CogVideoX-2b'\\n",
+        "pipe = CogVideoXPipeline.from_pretrained(MODEL_ID, torch_dtype=torch.float16)\\n",
+        "pipe.enable_model_cpu_offload()\\n",
+        "pipe.vae.enable_slicing()\\n",
+        "pipe.vae.enable_tiling()\\n"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "## Enter a prompt\\n",
+        "Describe the scene. You can write in Arabic or English; English prompts may work more consistently depending on the model."
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "prompt = 'A cinematic shot of a small orange cat wearing a tiny aviator hat, riding a bicycle through a quiet street at golden hour, gentle camera movement, realistic lighting.'\\n",
+        "num_frames = 49  # short clip\\n",
+        "steps = 25\\n",
+        "guidance = 6.0\\n"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "video_frames = pipe(\\n",
+        "    prompt=prompt,\\n",
+        "    num_frames=num_frames,\\n",
+        "    num_inference_steps=steps,\\n",
+        "    guidance_scale=guidance,\\n",
+        ").frames[0]\\n",
+        "output_path = 'generated_video.mp4'\\n",
+        "export_to_video(video_frames, output_path, fps=8)\\n",
+        "display(Video(output_path, embed=True))\\n"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "from google.colab import files\\n",
+        "files.download(output_path)\\n"
+      ]
+    }
+  ],
+  "metadata": {
+    "colab": {
+      "provenance": []
+    },
+    "kernelspec": {
+      "display_name": "Python 3",
+      "name": "python3",
+      "language": "python"
+    },
+    "language_info": {
+      "name": "python"
+    }
+  },
+  "nbformat": 4,
+  "nbformat_minor": 5
+}
